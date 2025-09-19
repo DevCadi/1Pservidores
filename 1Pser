@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aprendizaje Completo: Servidores Linux</title>
+    <style>
+        :root {
+            --primary: #1a2980;
+            --secondary: #26d0ce;
+            --accent: #4caf50;
+            --danger: #f44336;
+            --light: #f8f9fa;
+            --dark: #333;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+            width: 100%;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+        }
+        
+        .game-selector {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .game-btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 50px;
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .game-btn:hover, .game-btn.active {
+            background-color: white;
+            color: var(--primary);
+            transform: translateY(-3px);
+            box-shadow: var(--shadow);
+        }
+        
+        .game-container {
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            max-width: 1000px;
+            width: 100%;
+            min-height: 500px;
+        }
+        
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding: 10px;
+            background-color: var(--light);
+            border-radius: 10px;
+        }
+        
+        .score, .timer, .progress {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+        
+        /* Estilos para el modo Memorama */
+        .memory-board {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        
+        .card {
+            height: 110px;
+            background-color: var(--primary);
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 0.95rem;
+            font-weight: bold;
+            text-align: center;
+            padding: 10px;
+            transition: transform 0.3s, background-color 0.3s;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow);
+        }
+        
+        .card.flipped {
+            background-color: var(--secondary);
+            transform: rotateY(180deg);
+        }
+        
+        .card.matched {
+            background-color: var(--accent);
+            transform: scale(0.95);
+            cursor: default;
+        }
+        
+        /* Estilos para el modo Quiz */
+        .quiz-container {
+            text-align: center;
+        }
+        
+        .question {
+            font-size: 1.4rem;
+            margin-bottom: 25px;
+            color: var(--primary);
+            font-weight: bold;
+        }
+        
+        .options {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .option {
+            padding: 15px;
+            background-color: var(--light);
+            border: 2px solid var(--primary);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .option:hover {
+            background-color: #e9ecef;
+            transform: translateY(-3px);
+        }
+        
+        .option.correct {
+            background-color: #d4edda;
+            border-color: var(--accent);
+            color: #155724;
+        }
+        
+        .option.incorrect {
+            background-color: #f8d7da;
+            border-color: var(--danger);
+            color: #721c24;
+        }
+        
+        /* Estilos para el modo Flashcard */
+        .flashcard-container {
+            perspective: 1000px;
+            width: 100%;
+            height: 300px;
+            margin: 0 auto 30px;
+        }
+        
+        .flashcard {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+            cursor: pointer;
+        }
+        
+        .flashcard.flipped {
+            transform: rotateY(180deg);
+        }
+        
+        .flashcard-front, .flashcard-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 15px;
+            padding: 20px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            text-align: center;
+            box-shadow: var(--shadow);
+        }
+        
+        .flashcard-front {
+            background-color: var(--primary);
+            color: white;
+        }
+        
+        .flashcard-back {
+            background-color: var(--secondary);
+            color: var(--dark);
+            transform: rotateY(180deg);
+        }
+        
+        .flashcard-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 50px;
+            background-color: var(--primary);
+            color: white;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: var(--shadow);
+        }
+        
+        button:hover {
+            background-color: var(--secondary);
+            color: var(--dark);
+            transform: translateY(-3px);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .instructions {
+            margin-top: 30px;
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 10px;
+            max-width: 1000px;
+            width: 100%;
+        }
+        
+        .instructions h2 {
+            color: var(--primary);
+            margin-bottom: 15px;
+        }
+        
+        .instructions p {
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+        
+        .celebration {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            display: none;
+        }
+        
+        .celebration-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+        }
+        
+        .celebration h2 {
+            color: var(--accent);
+            margin-bottom: 20px;
+        }
+        
+        @media (max-width: 992px) {
+            .memory-board {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .memory-board {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            
+            .options {
+                grid-template-columns: 1fr;
+            }
+            
+            .card {
+                height: 100px;
+                font-size: 0.85rem;
+            }
+        }
+        
+        @media (max-width: 576px) {
+            .memory-board {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .game-btn {
+                padding: 10px 15px;
+                font-size: 0.9rem;
+            }
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Aprendizaje Completo: Servidores Linux</h1>
+        <p class="subtitle">Diversas modalidades para dominar todos los conceptos</p>
+    </header>
+    
+    <div class="game-selector">
+        <button class="game-btn active" data-game="memory">Memorama</button>
+        <button class="game-btn" data-game="quiz">Quiz</button>
+        <button class="game-btn" data-game="flashcard">Flashcards</button>
+    </div>
+    
+    <div class="game-container">
+        <!-- Modo Memorama -->
+        <div id="memory-game">
+            <div class="game-info">
+                <div class="score">Puntos: <span id="points">0</span></div>
+                <div class="timer">Tiempo: <span id="time">0</span>s</div>
+                <div class="progress">Parejas: <span id="pairs">0</span>/<span id="total-pairs">0</span></div>
+            </div>
+            
+            <div class="memory-board" id="gameBoard"></div>
+            
+            <div class="controls">
+                <button id="startBtn">Comenzar Juego</button>
+                <button id="resetBtn">Reiniciar</button>
+            </div>
+        </div>
+        
+        <!-- Modo Quiz -->
+        <div id="quiz-game" class="hidden">
+            <div class="game-info">
+                <div class="score">Puntuación: <span id="quiz-score">0</span></div>
+                <div class="progress">Pregunta: <span id="question-number">1</span>/<span id="total-questions">0</span></div>
+            </div>
+            
+            <div class="quiz-container">
+                <div class="question" id="quiz-question"></div>
+                <div class="options" id="quiz-options"></div>
+                
+                <div class="controls">
+                    <button id="next-question" class="hidden">Siguiente</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Modo Flashcards -->
+        <div id="flashcard-game" class="hidden">
+            <div class="game-info">
+                <div class="progress">Flashcard: <span id="flashcard-number">1</span>/<span id="total-flashcards">0</span></div>
+            </div>
+            
+            <div class="flashcard-container">
+                <div class="flashcard" id="flashcard">
+                    <div class="flashcard-front"></div>
+                    <div class="flashcard-back"></div>
+                </div>
+            </div>
+            
+            <div class="flashcard-controls">
+                <button id="prev-card">Anterior</button>
+                <button id="next-card">Siguiente</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="instructions">
+        <h2>Instrucciones</h2>
+        <p><strong>Modo Memorama:</strong> Encuentra las parejas de conceptos y definiciones. Gana puntos por cada pareja correcta.</p>
+        <p><strong>Modo Quiz:</strong> Responde preguntas sobre servidores Linux. Selecciona la respuesta correcta para ganar puntos.</p>
+        <p><strong>Modo Flashcards:</strong> Repasa los conceptos. Haz clic en la tarjeta para voltearla y ver la definición.</p>
+    </div>
+    
+    <div class="celebration" id="celebration">
+        <div class="celebration-content">
+            <h2>¡Felicidades!</h2>
+            <p>Has completado el juego.</p>
+            <p>Puntuación final: <span id="finalScore">0</span> puntos</p>
+            <p>Tiempo: <span id="finalTime">0</span> segundos</p>
+            <button id="playAgainBtn">Jugar de nuevo</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Base de datos ampliada de conceptos de Linux (más de 50)
+            const linuxConcepts = [
+                // Conceptos básicos
+                { term: 'SERVIDOR', definition: 'Máquina que proporciona servicios a otras computadoras en una red' },
+                { term: 'CONFIGURACIÓN', definition: 'Proceso de ajustar parámetros y opciones en un sistema para su correcto funcionamiento' },
+                { term: 'LINUX', definition: 'Sistema operativo de código abierto basado en Unix, utilizado en servidores y dispositivos' },
+                { term: 'INSTALACIÓN', definition: 'Proceso de colocar y preparar un software para su uso en un sistema informático' },
+                { term: 'TERMINAL', definition: 'Interfaz de línea de comandos utilizada para interactuar con el sistema operativo' },
+                { term: 'RED', definition: 'Conjunto de dispositivos interconectados que comparten recursos y datos' },
+                { term: 'LINUS TORVALDS', definition: 'Creador del kernel de Linux' },
+                { term: 'KERNEL', definition: 'Núcleo del sistema operativo que interactúa directamente con el hardware' },
+                { term: 'GPL', definition: 'Licencia Pública General de GNU, usada en software libre y open source' },
+                { term: 'OPEN SOURCE', definition: 'Software cuyo código fuente es accesible y puede ser modificado' },
+                
+                // Distribuciones Linux
+                { term: 'UBUNTU', definition: 'Distribución de Linux basada en Debian, desarrollada por Canonical' },
+                { term: 'DEBIAN', definition: 'Distribución conocida por su estabilidad y amplio repositorio de software' },
+                { term: 'RED HAT', definition: 'Distribución comercial de Linux con soporte empresarial' },
+                { term: 'CENTOS', definition: 'Distribución derivada de Red Hat Enterprise Linux, de libre uso' },
+                { term: 'FEDORA', definition: 'Distribución patrocinada por Red Hat que incorpora tecnologías nuevas' },
+                { term: 'ARCH LINUX', definition: 'Distribución rolling release conocida por su simplicidad y personalización' },
+                { term: 'SUSE', definition: 'Distribución europea popular en entornos empresariales' },
+                { term: 'MINT', definition: 'Distribución basada en Ubuntu, enfocada en facilidad de uso' },
+                { term: 'KALI LINUX', definition: 'Distribución especializada en pruebas de penetración y seguridad' },
+                
+                // Comandos y utilidades
+                { term: 'BASH', definition: 'Shell de comandos predeterminado en la mayoría de distribuciones Linux' },
+                { term: 'SSH', definition: 'Protocolo para conexión segura a sistemas remotos' },
+                { term: 'APT', definition: 'Herramienta de gestión de paquetes en Debian/Ubuntu' },
+                { term: 'YUM', definition: 'Gestor de paquetes en Red Hat/CentOS (ahora reemplazado por DNF)' },
+                { term: 'DNF', definition: 'Nuevo gestor de paquetes en Fedora y Red Hat' },
+                { term: 'SYSTEMCTL', definition: 'Comando para controlar systemd y servicios del sistema' },
+                { term: 'JOURNALCTL', definition: 'Comando para visualizar logs del sistema' },
+                { term: 'IP', definition: 'Comando moderno para gestión de interfaces de red' },
+                { term: 'IFCONFIG', definition: 'Comando legacy para configuración de interfaces de red' },
+                { term: 'UFW', definition: 'Firewall sin complicaciones para sistemas Debian/Ubuntu' },
+                { term: 'FIREWALLD', definition: 'Firewall dinámico con soporte para zonas' },
+                { term: 'RUFUS', definition: 'Utilidad para crear medios de instalación booteables desde USB' },
+                
+                // Conceptos de red
+                { term: 'TCP/IP', definition: 'Conjunto de protocolos de comunicación para redes' },
+                { term: 'DNS', definition: 'Sistema de nombres de dominio que traduce nombres a direcciones IP' },
+                { term: 'DHCP', definition: 'Protocolo de configuración dinámica de host para asignar IPs automáticamente' },
+                { term: 'HTTP', definition: 'Protocolo de transferencia de hipertexto para la web' },
+                { term: 'HTTPS', definition: 'Versión segura del protocolo HTTP con cifrado' },
+                { term: 'FTP', definition: 'Protocolo de transferencia de archivos' },
+                { term: 'SFTP', definition: 'Versión segura de FTP sobre SSH' },
+                { term: 'SSL/TLS', definition: 'Protocolos de cifrado para comunicaciones seguras' },
+                
+                // Sistemas de archivos
+                { term: 'EXT4', definition: 'Sistema de archivos journaling ampliamente usado en Linux' },
+                { term: 'XFS', definition: 'Sistema de archivos de alto rendimiento desarrollado por SGI' },
+                { term: 'BTRFS', definition: 'Sistema de archivos moderno con características avanzadas' },
+                { term: 'ZFS', definition: 'Sistema de archivos avanzado con pooling de almacenamiento' },
+                { term: 'NFS', definition: 'Sistema de archivos de red para compartir recursos entre sistemas' },
+                { term: 'SMB', definition: 'Protocolo para compartir archivos e impresoras con sistemas Windows' },
+                
+                // Virtualización y contenedores
+                { term: 'KVM', definition: 'Módulo de virtualización integrado en el kernel Linux' },
+                { term: 'VIRT-MANAGER', definition: 'Interfaz gráfica para gestionar máquinas virtuales con KVM' },
+                { term: 'DOCKER', definition: 'Plataforma para desarrollar, enviar y ejecutar aplicaciones en contenedores' },
+                { term: 'PODMAN', definition: 'Alternativa a Docker que no requiere daemon' },
+                { term: 'LXC', definition: 'Tecnología de virtualización a nivel de sistema operativo' },
+                
+                // Seguridad
+                { term: 'SELINUX', definition: 'Módulo de seguridad que implementa políticas de acceso obligatorias' },
+                { term: 'APPARMOR', definition: 'Sistema de seguridad de perfil de aplicación para confinamiento de programas' },
+                { term: 'SUDO', definition: 'Comando que permite a usuarios ejecutar comandos con privilegios de seguridad' },
+                { term: 'CHROOT', definition: 'Operación que cambia el directorio raíz aparente para un proceso' },
+                
+                // Conceptos avanzados
+                { term: 'SYSTEMD', definition: 'Sistema de init y administrador de servicios para Linux' },
+                { term: 'GRUB', definition: 'Gestor de arranque utilizado en la mayoría de distribuciones Linux' },
+                { term: 'LVM', definition: 'Administrador de volúmenes lógicos para gestión flexible de almacenamiento' },
+                { term: 'RAID', definition: 'Técnica de combinación de múltiples discos para redundancia o rendimiento' }
+            ];
+
+            // Preguntas para el modo quiz
+            const quizQuestions = [
+                {
+                    question: "¿Quién es el creador del kernel de Linux?",
+                    options: ["Richard Stallman", "Linus Torvalds", "Bill Gates", "Steve Jobs"],
+                    answer: 1
+                },
+                {
+                    question: "¿Qué comando se utiliza para instalar paquetes en Ubuntu?",
+                    options: ["yum install", "dnf install", "apt install", "pacman -S"],
+                    answer: 2
+                },
+                {
+                    question: "¿Qué significa la sigla GPL?",
+                    options: ["General Public License", "Global Programming Language", "General Program License", "GNU Public License"],
+                    answer: 0
+                },
+                {
+                    question: "¿Qué distribución está basada en Red Hat y es de libre uso?",
+                    options: ["Ubuntu", "Fedora", "CentOS", "Debian"],
+                    answer: 2
+                },
+                {
+                    question: "¿Qué comando se utiliza para ver los logs del sistema con systemd?",
+                    options: ["tail -f /var/log/messages", "journalctl", "dmesg", "syslog"],
+                    answer: 1
+                },
+                {
+                    question: "¿Qué protocolo utiliza SSH para conexiones seguras?",
+                    options: ["TCP puerto 21", "TCP puerto 22", "TCP puerto 23", "TCP puerto 25"],
+                    answer: 1
+                },
+                {
+                    question: "¿Qué firewall se utiliza por defecto en Ubuntu?",
+                    options: ["firewalld", "iptables", "UFW", "SELinux"],
+                    answer: 2
+                },
+                {
+                    question: "¿Qué sistema de archivos es conocido por su journaling?",
+                    options: ["FAT32", "NTFS", "EXT4", "HFS+"],
+                    answer: 2
+                },
+                {
+                    question: "¿Qué tecnología permite ejecutar aplicaciones aisladas?",
+                    options: ["VirtualBox", "Docker", "VMware", "Hyper-V"],
+                    answer: 1
+                },
+                {
+                    question: "¿Qué comando muestra información de las interfaces de red?",
+                    options: ["netstat", "ifconfig", "ipconfig", "network"],
+                    answer: 1
+                }
+            ];
+
+            // Elementos del DOM
+            const gameBtns = document.querySelectorAll('.game-btn');
+            const memoryGame = document.getElementById('memory-game');
+            const quizGame = document.getElementById('quiz-game');
+            const flashcardGame = document.getElementById('flashcard-game');
+            const gameBoard = document.getElementById('gameBoard');
+            const startBtn = document.getElementById('startBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const pointsDisplay = document.getElementById('points');
+            const timeDisplay = document.getElementById('time');
+            const pairsDisplay = document.getElementById('pairs');
+            const totalPairsDisplay = document.getElementById('total-pairs');
+            const celebration = document.getElementById('celebration');
+            const finalScore = document.getElementById('finalScore');
+            const finalTime = document.getElementById('finalTime');
+            const playAgainBtn = document.getElementById('playAgainBtn');
+            
+            // Elementos del quiz
+            const quizScore = document.getElementById('quiz-score');
+            const questionNumber = document.getElementById('question-number');
+            const totalQuestions = document.getElementById('total-questions');
+            const quizQuestion = document.getElementById('quiz-question');
+            const quizOptions = document.getElementById('quiz-options');
+            const nextQuestionBtn = document.getElementById('next-question');
+            
+            // Elementos de flashcards
+            const flashcardNumber = document.getElementById('flashcard-number');
+            const totalFlashcards = document.getElementById('total-flashcards');
+            const flashcard = document.getElementById('flashcard');
+            const flashcardFront = document.querySelector('.flashcard-front');
+            const flashcardBack = document.querySelector('.flashcard-back');
+            const prevCardBtn = document.getElementById('prev-card');
+            const nextCardBtn = document.getElementById('next-card');
+            
+            // Variables de estado
+            let currentGame = 'memory';
+            let cards = [];
+            let flippedCards = [];
+            let matchedPairs = 0;
+            let points = 0;
+            let gameStarted = false;
+            let timer = null;
+            let time = 0;
+            
+            let currentQuestion = 0;
+            let quizPoints = 0;
+            
+            let currentFlashcard = 0;
+            
+            // Inicializar la aplicación
+            function init() {
+                setupGameSelectors();
+                initMemoryGame();
+                initQuizGame();
+                initFlashcardGame();
+            }
+            
+            // Configurar selectores de juego
+            function setupGameSelectors() {
+                gameBtns.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const game = btn.dataset.game;
+                        switchGame(game);
+                        
+                        gameBtns.forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                    });
+                });
+            }
+            
+            // Cambiar entre juegos
+            function switchGame(game) {
+                currentGame = game;
+                
+                // Ocultar todos los juegos
+                memoryGame.classList.add('hidden');
+                quizGame.classList.add('hidden');
+                flashcardGame.classList.add('hidden');
+                
+                // Mostrar el juego seleccionado
+                if (game === 'memory') {
+                    memoryGame.classList.remove('hidden');
+                } else if (game === 'quiz') {
+                    quizGame.classList.remove('hidden');
+                } else if (game === 'flashcard') {
+                    flashcardGame.classList.remove('hidden');
+                }
+            }
+            
+            // Inicializar el juego de memoria
+            function initMemoryGame() {
+                startBtn.addEventListener('click', startMemoryGame);
+                resetBtn.addEventListener('click', resetMemoryGame);
+                playAgainBtn.addEventListener('click', resetMemoryGame);
+                
+                resetMemoryGame();
+            }
+            
+            function resetMemoryGame() {
+                gameBoard.innerHTML = '';
+                cards = [];
+                flippedCards = [];
+                matchedPairs = 0;
+                points = 0;
+                pointsDisplay.textContent = '0';
+                time = 0;
+                timeDisplay.textContent = '0';
+                celebration.style.display = 'none';
+                
+                if (timer) {
+                    clearInterval(timer);
+                    timer = null;
+                }
+                
+                // Seleccionar 10 conceptos aleatorios para el juego
+                const selectedConcepts = shuffleArray([...linuxConcepts]).slice(0, 10);
+                totalPairsDisplay.textContent = selectedConcepts.length;
+                pairsDisplay.textContent = '0';
+                
+                // Crear tarjetas
+                let gameCards = [];
+                selectedConcepts.forEach(concept => {
+                    gameCards.push({ type: 'term', content: concept.term, match: concept.definition });
+                    gameCards.push({ type: 'definition', content: concept.definition, match: concept.term });
+                });
+                
+                // Mezclar las tarjetas
+                gameCards = shuffleArray(gameCards);
+                
+                // Crear elementos de tarjeta
+                gameCards.forEach((card, index) => {
+                    const cardElement = document.createElement('div');
+                    cardElement.classList.add('card');
+                    cardElement.dataset.index = index;
+                    cardElement.dataset.type = card.type;
+                    cardElement.dataset.content = card.content;
+                    cardElement.dataset.match = card.match;
+                    
+                    cardElement.innerHTML = '<span>?</span>';
+                    
+                    cardElement.addEventListener('click', () => flipCard(cardElement));
+                    gameBoard.appendChild(cardElement);
+                    cards.push(cardElement);
+                });
+                
+                gameStarted = false;
+                startBtn.disabled = false;
+            }
+            
+            function startMemoryGame() {
+                if (!gameStarted) {
+                    gameStarted = true;
+                    startBtn.disabled = true;
+                    
+                    // Iniciar temporizador
+                    timer = setInterval(() => {
+                        time++;
+                        timeDisplay.textContent = time;
+                    }, 1000);
+                }
+            }
+            
+            function flipCard(card) {
+                if (!gameStarted || flippedCards.length >= 2 || card.classList.contains('flipped') || card.classList.contains('matched')) {
+                    return;
+                }
+                
+                card.classList.add('flipped');
+                card.innerHTML = `<span>${card.dataset.content}</span>`;
+                flippedCards.push(card);
+                
+                if (flippedCards.length === 2) {
+                    checkMatch();
+                }
+            }
+            
+            function checkMatch() {
+                const [card1, card2] = flippedCards;
+                
+                if ((card1.dataset.type !== card2.dataset.type) && 
+                    ((card1.dataset.content === card2.dataset.match) || 
+                     (card2.dataset.content === card1.dataset.match))) {
+                    // Coincidencia correcta
+                    card1.classList.add('matched');
+                    card2.classList.add('matched');
+                    
+                    points += 10;
+                    pointsDisplay.textContent = points;
+                    
+                    matchedPairs++;
+                    pairsDisplay.textContent = matchedPairs;
+                    
+                    // Comprobar si el juego está completo
+                    if (matchedPairs === parseInt(totalPairsDisplay.textContent)) {
+                        endMemoryGame();
+                    }
+                    
+                    flippedCards = [];
+                } else {
+                    // No coinciden, voltear de nuevo
+                    setTimeout(() => {
+                        card1.classList.remove('flipped');
+                        card2.classList.remove('flipped');
+                        card1.innerHTML = '<span>?</span>';
+                        card2.innerHTML = '<span>?</span>';
+                        flippedCards = [];
+                    }, 1000);
+                }
+            }
+            
+            function endMemoryGame() {
+                clearInterval(timer);
+                
+                // Mostrar mensaje de felicitación
+                finalScore.textContent = points;
+                finalTime.textContent = time;
+                celebration.style.display = 'flex';
+            }
+            
+            // Inicializar el juego de quiz
+            function initQuizGame() {
+                totalQuestions.textContent = quizQuestions.length;
+                nextQuestionBtn.addEventListener('click', loadNextQuestion);
+                
+                loadQuestion(0);
+            }
+            
+            function loadQuestion(index) {
+                if (index >= quizQuestions.length) {
+                    // Fin del quiz
+                    quizQuestion.textContent = "¡Quiz completado!";
+                    quizOptions.innerHTML = "";
+                    nextQuestionBtn.classList.add('hidden');
+                    return;
+                }
+                
+                currentQuestion = index;
+                const question = quizQuestions[index];
+                
+                questionNumber.textContent = index + 1;
+                quizQuestion.textContent = question.question;
+                
+                // Limpiar opciones anteriores
+                quizOptions.innerHTML = "";
+                
+                // Añadir nuevas opciones
+                question.options.forEach((option, i) => {
+                    const optionElement = document.createElement('div');
+                    optionElement.classList.add('option');
+                    optionElement.textContent = option;
+                    optionElement.dataset.index = i;
+                    
+                    optionElement.addEventListener('click', () => checkAnswer(i, optionElement));
+                    quizOptions.appendChild(optionElement);
+                });
+                
+                nextQuestionBtn.classList.add('hidden');
+            }
+            
+            function checkAnswer(selectedIndex, optionElement) {
+                const question = quizQuestions[currentQuestion];
+                const options = quizOptions.querySelectorAll('.option');
+                
+                // Deshabilitar todas las opciones
+                options.forEach(opt => {
+                    opt.style.pointerEvents = 'none';
+                });
+                
+                // Mostrar respuesta correcta
+                if (selectedIndex === question.answer) {
+                    optionElement.classList.add('correct');
+                    quizPoints += 10;
+                    quizScore.textContent = quizPoints;
+                } else {
+                    optionElement.classList.add('incorrect');
+                    options[question.answer].classList.add('correct');
+                }
+                
+                nextQuestionBtn.classList.remove('hidden');
+            }
+            
+            function loadNextQuestion() {
+                loadQuestion(currentQuestion + 1);
+            }
+            
+            // Inicializar el juego de flashcards
+            function initFlashcardGame() {
+                totalFlashcards.textContent = linuxConcepts.length;
+                
+                prevCardBtn.addEventListener('click', showPrevFlashcard);
+                nextCardBtn.addEventListener('click', showNextFlashcard);
+                flashcard.addEventListener('click', flipFlashcard);
+                
+                showFlashcard(0);
+            }
+            
+            function showFlashcard(index) {
+                if (index < 0) index = linuxConcepts.length - 1;
+                if (index >= linuxConcepts.length) index = 0;
+                
+                currentFlashcard = index;
+                flashcardNumber.textContent = index + 1;
+                
+                const concept = linuxConcepts[index];
+                flashcardFront.textContent = concept.term;
+                flashcardBack.textContent = concept.definition;
+                
+                // Asegurarse de que la flashcard no esté volteada
+                flashcard.classList.remove('flipped');
+            }
+            
+            function showPrevFlashcard() {
+                showFlashcard(currentFlashcard - 1);
+            }
+            
+            function showNextFlashcard() {
+                showFlashcard(currentFlashcard + 1);
+            }
+            
+            function flipFlashcard() {
+                flashcard.classList.toggle('flipped');
+            }
+            
+            // Función para mezclar array (algoritmo Fisher-Yates)
+            function shuffleArray(array) {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+                return array;
+            }
+            
+            // Iniciar la aplicación
+            init();
+        });
+    </script>
+</body>
+</html>
